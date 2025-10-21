@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#10b981">
+    <title>GreenDrop - Recycling App</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin {
+            animation: spin 3s linear;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // Lucide Icons als SVG Components
+        const Home = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+        );
+
+        const MapPin = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+            </svg>
+        );
+
+        const User = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+            </svg>
+        );
+
+        const Trash2 = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            </svg>
+        );
+
+        const Wine = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M8 22h8M12 11v11M12 11a5 5 0 0 0 5-5V3H7v3a5 5 0 0 0 5 5z"/>
+            </svg>
+        );
+
+        const Camera = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                <circle cx="12" cy="13" r="4"/>
+            </svg>
+        );
+
+        const X = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+        );
+
+        const Award = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="8" r="7"/>
+                <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>
+            </svg>
+        );
+
+        const CheckCircle = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+        );
+
+        const HelpCircle = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+        );
+
+        const GreenDropApp = () => {
+            const [currentPage, setCurrentPage] = useState('map');
+            const [userPoints, setUserPoints] = useState(2847);
+            const [selectedBin, setSelectedBin] = useState(null);
+
+            const bins = [
+                { id: 1, type: 'trash', x: 30, y: 25, name: 'Restmüll', points: 5, location: 'Bahnhofstrasse 12' },
+                { id: 2, type: 'pet', x: 45, y: 70, name: 'PET', points: 15, location: 'Migros' },
+                { id: 3, type: 'glass', x: 55, y: 50, name: 'Glas', points: 25, location: 'Schulhausplatz' },
+                { id: 4, type: 'pet', x: 65, y: 45, name: 'PET', points: 15, location: 'Coop' },
+            ];
+
+            const leaderboard = [
+                { rank: 1, name: 'RecycleKing42', points: 3452, avatar: '👑' },
+                { rank: 2, name: 'MüllNinja', points: 3201, avatar: '🥷' },
+                { rank: 3, name: 'Du', points: userPoints, avatar: '🙂', isUser: true },
+            ];
+
+            const getBinIcon = (type) => {
+                if (type === 'pet') return '🍾';
+                if (type === 'glass') return '🍷';
+                return '🗑️';
+            };
+
+            return (
+                <div className="w-full h-screen bg-gray-100 flex flex-col">
+                    {/* Status Bar */}
+                    <div className="bg-white px-6 py-3 flex justify-between items-center text-sm">
+                        <span className="font-medium">9:41</span>
+                        <div className="flex gap-1">
+                            <div className="w-4 h-3 bg-gray-800 rounded-sm"></div>
+                            <div className="w-4 h-3 bg-gray-800 rounded-sm"></div>
+                            <div className="w-4 h-3 bg-gray-800 rounded-sm"></div>
+                        </div>
+                    </div>
+
+                    {/* Main Content */}
+                    <div className="flex-1 overflow-hidden relative bg-white">
+                        {currentPage === 'map' && (
+                            <div className="w-full h-full relative" style={{ backgroundColor: '#e5e7eb' }}>
+                                <div className="absolute inset-0" style={{
+                                    backgroundImage: 'linear-gradient(#d1d5db 1px, transparent 1px), linear-gradient(90deg, #d1d5db 1px, transparent 1px)',
+                                    backgroundSize: '40px 40px'
+                                }}></div>
+
+                                <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-white px-3 py-1.5 rounded-full shadow-lg z-10 flex items-center gap-2">
+                                    <MapPin size={14} />
+                                    <span className="font-semibold text-xs">Brugg, AG</span>
+                                </div>
+
+                                <div className="absolute top-3 right-3 bg-green-600 text-white px-3 py-1.5 rounded-full shadow-lg z-30 flex items-center gap-1.5">
+                                    <Award size={16} />
+                                    <span className="font-bold text-sm">{userPoints}</span>
+                                </div>
+
+                                <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20">
+                                    <div className="w-4 h-4 bg-blue-600 rounded-full border-4 border-white shadow-lg"></div>
+                                </div>
+
+                                {bins.map(bin => (
+                                    <div
+                                        key={bin.id}
+                                        className="absolute transform -translate-x-1/2 -translate-y-1/2 z-10"
+                                        style={{ left: `${bin.x}%`, top: `${bin.y}%` }}
+                                        onClick={() => setSelectedBin(bin)}
+                                    >
+                                        <div className="bg-white rounded-full p-3 shadow-lg border-2 border-gray-300 active:scale-110">
+                                            <span className="text-2xl">{getBinIcon(bin.type)}</span>
+                                        </div>
+                                    </div>
+                                ))}
+
+                                <button className="absolute bottom-20 right-4 bg-purple-600 text-white p-4 rounded-full shadow-2xl">
+                                    <Camera size={28} />
+                                </button>
+
+                                <button className="absolute bottom-20 left-4 bg-blue-600 text-white p-3 rounded-full shadow-lg">
+                                    <HelpCircle size={24} />
+                                </button>
+                            </div>
+                        )}
+
+                        {currentPage === 'home' && (
+                            <div className="w-full h-full overflow-y-auto bg-gradient-to-b from-green-50 to-white">
+                                <div className="p-4 pb-24">
+                                    <div className="mb-6 bg-gradient-to-br from-emerald-500 via-green-500 to-teal-500 rounded-2xl p-5 text-white shadow-xl">
+                                        <h2 className="text-xl font-bold mb-4">🌍 Brugg Impact</h2>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div className="bg-white bg-opacity-10 rounded-xl p-3">
+                                                <div className="text-2xl mb-1">🌳</div>
+                                                <div className="text-2xl font-bold">847 kg</div>
+                                                <div className="text-xs">CO₂ gespart</div>
+                                            </div>
+                                            <div className="bg-white bg-opacity-10 rounded-xl p-3">
+                                                <div className="text-2xl mb-1">💧</div>
+                                                <div className="text-2xl font-bold">2340L</div>
+                                                <div className="text-xs">Wasser</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <h1 className="text-2xl font-bold mb-4">Rangliste</h1>
+                                    {leaderboard.map((user) => (
+                                        <div key={user.rank} className={`flex items-center gap-3 p-3 rounded-xl mb-2 ${user.isUser ? 'bg-green-100' : 'bg-white shadow'}`}>
+                                            <div className="text-2xl">{user.avatar}</div>
+                                            <div className="flex-1">
+                                                <div className="font-semibold">{user.name}</div>
+                                            </div>
+                                            <div className="font-bold text-green-600">{user.points}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {currentPage === 'profile' && (
+                            <div className="w-full h-full overflow-y-auto bg-gradient-to-b from-green-50 to-white">
+                                <div className="p-4 pb-24">
+                                    <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl p-6 text-white mb-4">
+                                        <h2 className="text-xl font-bold mb-2">Dein Profil</h2>
+                                        <div className="text-4xl font-bold">{userPoints} Punkte</div>
+                                        <div className="text-sm mt-2">Level 12 Recycler</div>
+                                    </div>
+
+                                    <div className="space-y-3">
+                                        <div className="bg-white rounded-xl p-4 shadow">
+                                            <div className="flex justify-between items-center">
+                                                <div>
+                                                    <div className="font-semibold">PET-Flaschen</div>
+                                                    <div className="text-xs text-gray-500">Recycelt</div>
+                                                </div>
+                                                <div className="text-xl font-bold text-blue-600">89</div>
+                                            </div>
+                                        </div>
+                                        <div className="bg-white rounded-xl p-4 shadow">
+                                            <div className="flex justify-between items-center">
+                                                <div>
+                                                    <div className="font-semibold">Glas</div>
+                                                    <div className="text-xs text-gray-500">Recycelt</div>
+                                                </div>
+                                                <div className="text-xl font-bold text-green-600">34</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {selectedBin && (
+                            <div className="absolute inset-0 bg-black bg-opacity-50 z-50 flex items-end">
+                                <div className="bg-white w-full rounded-t-3xl p-5">
+                                    <div className="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-4"></div>
+                                    <h3 className="text-xl font-bold mb-2">{selectedBin.name}</h3>
+                                    <p className="text-gray-600 mb-4">{selectedBin.location}</p>
+                                    <div className="bg-green-50 rounded-xl p-4 mb-4">
+                                        <div className="text-3xl font-bold text-green-600">+{selectedBin.points} Punkte</div>
+                                    </div>
+                                    <button
+                                        onClick={() => setSelectedBin(null)}
+                                        className="w-full bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold"
+                                    >
+                                        Schließen
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Bottom Navigation */}
+                    <div className="bg-white border-t border-gray-200 px-8 py-4 flex justify-around">
+                        <button onClick={() => setCurrentPage('home')} className={`flex flex-col items-center ${currentPage === 'home' ? 'text-green-600' : 'text-gray-400'}`}>
+                            <Home size={24} />
+                            <span className="text-xs">Home</span>
+                        </button>
+                        <button onClick={() => setCurrentPage('map')} className={`flex flex-col items-center ${currentPage === 'map' ? 'text-green-600' : 'text-gray-400'}`}>
+                            <MapPin size={24} />
+                            <span className="text-xs">Karte</span>
+                        </button>
+                        <button onClick={() => setCurrentPage('profile')} className={`flex flex-col items-center ${currentPage === 'profile' ? 'text-green-600' : 'text-gray-400'}`}>
+                            <User size={24} />
+                            <span className="text-xs">Profil</span>
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<GreenDropApp />, document.getElementById('root'));
+    </script>
+</body>
+</html>
